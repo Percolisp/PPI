@@ -450,8 +450,7 @@ PERL
 # whether a complete TERM precedes it.  After a list operator there is none, so
 # `print x(), "|\n"` calls x() — PPI counts the Word `print` as a term and
 # emits Operator(x), which reads as "print $_ repeated () times".
-TODO: {
-    local $TODO = 'PCL §19: A call to a sub named x after a list operator is lexed as the repetition operator';
+{
     my $doc = PPI::Document->new(\'sub x { "PKG" } print x(), "|\n";');
     my ($op) = grep { $_->isa('PPI::Token::Operator') && $_->content eq 'x' }
                $doc->tokens;
@@ -2173,8 +2172,7 @@ TODO: {
 # operator); and a number is never followed by an opening paren, so
 # x3() is a call wherever it stands:
 # `sub x3 { "X3" } print STDOUT x3(), "\n";` prints X3.
-TODO: {
-    local $TODO = 'PCL §66: x<digits> where perl expects a term is lexed as the repetition operator';
+{
     for my $case ( [ 'print x64(), "\n";', 'Word=x64' ], [ 'print STDOUT x3(), "\n";', 'Word=x3' ],
                    [ 'print x3() x2;', 'Word=x3' ], [ 'print $fh x3();', 'Word=x3' ],
                    [ 'print $fh x3;', 'Word=x3' ], [ 'say STDERR x3();', 'Word=x3' ],
