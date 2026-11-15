@@ -2199,8 +2199,7 @@ for my $code ( 'print $s x 3;', 'print STDOUT x 3;', 'print C x3;', 'print "a" x
 # the look-ahead that tells a block from a hash runs only where a
 # statement or a block may start):
 # `my $r = [ { \1, "abc" } ]; print ref $r->[0];` prints HASH.
-TODO: {
-    local $TODO = 'PCL §67: the first { inside a constructor is lexed as a block unless a literal and a comma follow';
+{
     for my $case ( [ 'my @t = ( [ { \1 , "abc" } => "x" ] );', 0 ], [ 'my $r = [ { $x, 1 } ];', 0 ],
                    [ 'my $r = [ { foo(), 1 } ];', 0 ], [ 'my $r = [ { %h } ];', 0 ],
                    [ 'my $r = [ { %$h, a => 1 } ];', 0 ], [ 'my $r = [ { lc($x), 1 } ];', 0 ],
