@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 437 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 452 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -2190,4 +2190,31 @@ for my $code ( 'print $s x 3;', 'print STDOUT x 3;', 'print C x3;', 'print "a" x
                'print $s x$n;', 'print {$fh} "a" x3;', 'my $r = $s x (3);' ) {
     my @t = map { short_class($_) } toks($code);
     ok( grep( /^Operator=x$/, @t ), "$code: the x operator (control)" ) or diag "got: @t";
+}
+
+# §67 -- the first { inside an anonymous array or hash constructor is an
+# anonymous hash, whatever follows it: perl expects a term after [ (and
+# after the { of an anonymous hash), and where it expects a term a { is
+# always an anonymous hash (toke.c yyl_leftcurly: XTERM makes HASHBRACK;
+# the look-ahead that tells a block from a hash runs only where a
+# statement or a block may start):
+# `my $r = [ { \1, "abc" } ]; print ref $r->[0];` prints HASH.
+TODO: {
+    local $TODO = 'PCL §67: the first { inside a constructor is lexed as a block unless a literal and a comma follow';
+    for my $case ( [ 'my @t = ( [ { \1 , "abc" } => "x" ] );', 0 ], [ 'my $r = [ { $x, 1 } ];', 0 ],
+                   [ 'my $r = [ { foo(), 1 } ];', 0 ], [ 'my $r = [ { %h } ];', 0 ],
+                   [ 'my $r = [ { %$h, a => 1 } ];', 0 ], [ 'my $r = [ { lc($x), 1 } ];', 0 ],
+                   [ 'my $r = { { %$h } => 1 };', 1 ] ) {
+        my ( $code, $i ) = @$case;
+        my @c = bracket_classes( $code, '{' );
+        is( $c[$i], 'PPI::Structure::Constructor', "$code: the { inside the constructor is an anonymous hash" );
+    }
+}
+for my $case ( [ 'my $r = [ { "abc", 1 } ];', 'PPI::Structure::Constructor' ], [ 'my $r = [ {} ];', 'PPI::Structure::Constructor' ],
+               [ 'my $r = [ do { "abc", 1 } ];', 'PPI::Structure::Block' ], [ 'my $r = [ sub { 1 } ];', 'PPI::Structure::Block' ],
+               [ 'my $r = [ eval { 1 } ];', 'PPI::Structure::Block' ], [ 'my $r = [ map { $_ } @l ];', 'PPI::Structure::Block' ],
+               [ 'my $r = [ grep { $_, 1 } @l ];', 'PPI::Structure::Block' ], [ '{ $x, 1 };', 'PPI::Structure::Block' ] ) {
+    my ( $code, $want ) = @$case;
+    my @c = bracket_classes( $code, '{' );
+    is( $c[0], $want, "$code: $want (control)" );
 }
