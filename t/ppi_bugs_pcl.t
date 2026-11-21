@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 459 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 477 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -2237,4 +2237,32 @@ for my $case ( [ 'my $r = [ { "abc", 1 } ];', 'PPI::Structure::Constructor' ], [
     my ( $code, $want ) = @$case;
     my @c = bracket_classes( $code, '{' );
     is( $c[0], $want, "$code: $want (control)" );
+}
+
+# §68 -- __FILE__, __LINE__, __PACKAGE__, __SUB__ and __CLASS__ take no
+# operand: each is a whole term (toke.c FUN0OP / FUN0: PL_expect =
+# XOPERATOR after it), so what follows is an operator -- a - before a
+# digit subtracts, a . before a digit concatenates, a % or a * is the
+# arithmetic operator:
+# `print __LINE__-1, " ", __FILE__.1, "\n";` prints `0 -e1` under -e.
+TODO: {
+    local $TODO = q{PCL §68: after __FILE__ / __LINE__ / __PACKAGE__ / __SUB__ / __CLASS__ a sign or a dot is read as part of a number};
+    for my $case ( [ q{print __LINE__-1;}, q{Operator=-} ], [ q{my $l = __LINE__ -1;}, q{Operator=-} ],
+                   [ q{is( $@, sprintf("%d", __LINE__ -1) );}, q{Operator=-} ],
+                   [ q{my $n = __PACKAGE__-1;}, q{Operator=-} ], [ q{my $n = __SUB__-1;}, q{Operator=-} ],
+                   [ q{my $n = __CLASS__-1;}, q{Operator=-} ], [ q{print __FILE__.1;}, q{Operator=.} ],
+                   [ q{print __FILE__ .1;}, q{Operator=.} ], [ q{print __LINE__.5;}, q{Operator=.} ],
+                   [ q{print __LINE__ %h;}, q{Operator=%} ], [ q{print __LINE__ *f();}, q{Operator=*} ] ) {
+        my ( $code, $want ) = @$case;
+        my @t = map { short_class($_) } toks($code);
+        ok( grep( $_ eq $want, @t ), "$code: $want after the term" ) or diag "got: @t";
+    }
+}
+for my $case ( [ q{print time-1;}, q{Operator=-} ], [ q{print __LINE__ - 1;}, q{Operator=-} ],
+               [ q{print __LINE__, -1;}, q{Number=-1} ], [ q{print -1;}, q{Number=-1} ],
+               [ q{print __LINE__ x2;}, q{Operator=x} ], [ q{print __LINE__ / 2;}, q{Operator=/} ],
+               [ q{print __PACKAGE__->can("f");}, q{Operator=->} ] ) {
+    my ( $code, $want ) = @$case;
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
 }
