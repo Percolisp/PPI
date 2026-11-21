@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 583 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 602 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -2436,6 +2436,38 @@ for my $case ( [ q{my $n = 7%12;}, q{Operator=%} ], [ q{my $n = $x %12;}, q{Oper
                [ q{my $n = K %12;}, q{Operator=%} ], [ q{print $fh %12;}, q{Operator=%} ],
                [ q{my @a = @12;}, q{Magic=@12} ], [ q{my $n = $#a;}, q{ArrayIndex=$#a} ],
                [ q{my %h = %{12};}, q{Cast=%} ], [ q{my $r = \%h;}, q{Symbol=%h} ] ) {
+    my ( $code, $want ) = @$case;
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
+}
+
+# §73 -- a lone _ is a WORD where perl reads a name: before a ( it calls
+# the sub named _ (`sub _ { "x" } print _(), "y\n";` prints xy -- the
+# gettext idiom), before a fat comma it is the string "_", after -> it is
+# a method's name, in a hash subscript {_} the key "_", and after sort the
+# comparison sub's.  It is the stat filehandle as the operand of a
+# filetest, stat and lstat (toke.c reads _ as a plain word; op.c's ck_ftst
+# gives the bareword _ its meaning there); elsewhere a bareword _ is the
+# string "_" (`my $v = _;`), or a call when a sub _ is declared.
+TODO: {
+    local $TODO = q{PCL §73: _ where perl reads a name is lexed as the stat filehandle};
+    for my $code ( q{sub _ { "x" } print _(), "y";}, q{print _("text");}, q{print _ ("text");},
+                   q{my %h = (_ => 1);}, q{my $v = __PACKAGE__->_();}, q{my $v = $o->_;},
+                   q{my @l = sort _ @x;}, q{my $v = $h{_};},
+                   q{my @v = @h{_, "a"};}, q{my $v = _;} ) {
+        my @t = map { short_class($_) } toks($code);
+        ok( grep( $_ eq q{Word=_}, @t ) && !grep( $_ eq q{Magic=_}, @t ), "$code: _ is a word" )
+            or diag "got: @t";
+    }
+}
+# The controls: the stat filehandle after a filetest, stacked filetests,
+# stat and lstat, with and without parens; sub _ names the sub; &_ is the
+# code symbol.
+for my $case ( [ q{print -e _ ? 1 : 0;}, q{Magic=_} ], [ q{print 1 if -e _ && 1;}, q{Magic=_} ],
+               [ q{my @s = stat _;}, q{Magic=_} ], [ q{my @s = lstat(_);}, q{Magic=_} ],
+               [ q{my $n = (stat _)[7];}, q{Magic=_} ], [ q{my $n = -s _ / 2;}, q{Magic=_} ],
+               [ q{print 1 if -f -w _;}, q{Magic=_} ], [ q{sub _ { 1 }}, q{Word=_} ],
+               [ q{print &_();}, q{Symbol=&_} ] ) {
     my ( $code, $want ) = @$case;
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
