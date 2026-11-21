@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 558 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 559 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -201,8 +201,8 @@ TODO: {
 # because a `(…)` group inside the pattern puts PPI back in term position — so
 # the CLOSING delimiter starts a match of its own and swallows the rest of the
 # FILE into one token.
-TODO: {
-    local $TODO = 'PCL §11: /PATTERN/ after a paren-less WORD is tokenized as division';
+# (The modifiers are builtins that take an operand: fixed with PCL §71.)
+{
     my $src = '1 while /(a+b?)x/g;' . "\n" . 'print "next\n";';
     my $doc = PPI::Document->new(\$src);
     my @st  = $doc ? $doc->schildren : ();
@@ -210,8 +210,7 @@ TODO: {
         '`1 while /(a+b?)x/g;` must not swallow the following statement' )
         or diag "statements: " . join(' | ', map { my $c = $_->content; $c =~ s/\n/\\n/g; $c } @st);
 }
-TODO: {
-    local $TODO = 'PCL §11: /PATTERN/ after a paren-less WORD is tokenized as division';
+{
     my @t = toks('1 while /b(?{$n++})c/g;');
     ok( grep(/^PPI::Token::Regexp::Match=/, @t),
         '/…/ after the `while` statement modifier should be a match' )
@@ -2362,8 +2361,7 @@ for my $case ( [ q{{} print 1;}, 'PPI::Structure::Constructor' ], [ qq{{ # c\n} 
 # filehandle slot of print $fh /x/ (whitespace before the /, none after)
 # the / starts the list too.  After a method name the / divides, also
 # when the method is called split or map.
-TODO: {
-    local $TODO = q{PCL §71: / after a builtin that takes an operand is lexed as division};
+{
     for my $case ( [ q{print /x/, 1;}, q{/x/} ], [ q{print/x/;}, q{/x/} ],
                    [ q{print "m" when /x/;}, q{/x/} ], [ q{$n++ while /x/g;}, q{/x/g} ],
                    [ q{$n++ until /x/;}, q{/x/} ], [ q{push @r, $_ for /(\w)/g;}, q{/(\w)/g} ],
@@ -2389,7 +2387,8 @@ TODO: {
 # name, a variable, a subscript or print $fh with a space after the / is a
 # division; a // after a builtin whose operand may be left out (shift, pop,
 # undef, pos: toke.c UNIDOR, XTERMORDORDOR) is the defined-or; split, grep,
-# map, return and the if / unless modifiers were right.
+# map, return and the if / unless modifiers were right; after a word spelled
+# like an operator -- x, a user's sub, here a constant -- the / divides.
 for my $case ( [ q{my $t = time / 2;}, q{Operator=/} ], [ q{my $n = wantarray / 2;}, q{Operator=/} ],
                [ q{my $n = $o->print / 2;}, q{Operator=/} ], [ q{my $n = $h{a} / 2;}, q{Operator=/} ],
                [ q{print $fh / 2;}, q{Operator=/} ], [ q{$x /= 2;}, q{Operator=/=} ],
@@ -2399,7 +2398,7 @@ for my $case ( [ q{my $t = time / 2;}, q{Operator=/} ], [ q{my $n = wantarray / 
                [ q{my @c = split //, $s;}, q{Regexp::Match=//} ], [ q{my @c = split /,/, $s;}, q{Regexp::Match=/,/} ],
                [ q{my @g = grep /x/, @a;}, q{Regexp::Match=/x/} ], [ q{my @m = map /(x)/, @a;}, q{Regexp::Match=/(x)/} ],
                [ q{return /x/;}, q{Regexp::Match=/x/} ], [ q{print 1 if /x/;}, q{Regexp::Match=/x/} ],
-               [ q{print 1 unless /x/;}, q{Regexp::Match=/x/} ] ) {
+               [ q{print 1 unless /x/;}, q{Regexp::Match=/x/} ], [ q{my $n = 2 * x / 2;}, q{Operator=/} ] ) {
     my ( $code, $want ) = @$case;
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
