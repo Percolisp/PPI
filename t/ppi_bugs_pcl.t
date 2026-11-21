@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 506 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 522 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -2312,4 +2312,45 @@ for my $code ( qq{print <<EOT;\nx\nEOT\n}, qq{print <<"EOT";\nx\nEOT\n}, qq{prin
         my @t = map { short_class($_) } toks($code);
         ok( !grep( /^HereDoc=/, @t ), "$code: no here-doc (control)" ) or diag "got: @t";
     }
+}
+
+# §70 -- a { that starts a statement and is followed by ; is a BLOCK
+# (perlref: `{;` is the disambiguator), and a bare block is a statement
+# of its own: perl reads `{;} print 1;` as an empty block and then the
+# print (toke.c yyl_leftcurly under XSTATE: the brace is a block unless
+# its look-ahead finds a hash; the block's } ends the statement).  An
+# EMPTY {} or { # comment } that starts a statement is an anonymous hash
+# for perl itself (toke.c: a } right after the {, comments skipped, is
+# HASHBRACK; `perl -e '{} print 1'` is a syntax error), so PPI's
+# Constructor there is right (controls).
+TODO: {
+    local $TODO = q(PCL §70: a bare block opened by { ; does not end its statement);
+    for my $case ( [ q{{;} print 1;}, [ 'Statement::Compound: {;}', 'Statement: print 1;' ] ],
+                   [ q{{ ; } print 1;}, [ 'Statement::Compound: { ; }', 'Statement: print 1;' ] ],
+                   [ qq{{;\n# c\n}\nprint 1;}, [ 'Statement::Compound: {; # c }', 'Statement: print 1;' ] ],
+                   [ q{{ ; my $x = 1; } print 1;}, [ 'Statement::Compound: { ; my $x = 1; }', 'Statement: print 1;' ] ],
+                   [ q{{; a => 1 } print 1;}, [ 'Statement::Compound: {; a => 1 }', 'Statement: print 1;' ] ],
+                   [ q{{ ;; } f();}, [ 'Statement::Compound: { ;; }', 'Statement: f();' ] ] ) {
+        my ( $code, $want ) = @$case;
+        is_deeply( [ stmts($code) ], $want, squash($code) . ': the block ends its statement' );
+    }
+    my $doc = PPI::Document->new( \'sub f { {;} 1 }' );
+    my ($blk) = $doc ? @{ $doc->find('PPI::Structure::Block') || [] } : ();
+    my @got = $blk ? map { my $s = squash($_->content); $s =~ s/^ //; short_class(ref $_) . ": $s" } $blk->schildren : ();
+    is_deeply( \@got,
+               [ 'Statement::Compound: {;}', 'Statement: 1' ], 'sub f { {;} 1 }: the inner block ends its statement' );
+}
+for my $case ( [ q{{ 1 } print 1;}, [ 'Statement::Compound: { 1 }', 'Statement: print 1;' ] ],
+               [ q{L: {;} print 1;}, [ 'Statement::Compound: L: {;}', 'Statement: print 1;' ] ],
+               [ q{do {;}; print 1;}, [ 'Statement: do {;};', 'Statement: print 1;' ] ],
+               [ q{{ }; print 1;}, [ 'Statement: { };', 'Statement: print 1;' ] ],
+               [ q{{ "a", 1 }; print 1;}, [ 'Statement: { "a", 1 };', 'Statement: print 1;' ] ] ) {
+    my ( $code, $want ) = @$case;
+    is_deeply( [ stmts($code) ], $want, "$code: as perl reads it (control)" );
+}
+for my $case ( [ q{{} print 1;}, 'PPI::Structure::Constructor' ], [ qq{{ # c\n} print 1;}, 'PPI::Structure::Constructor' ],
+               [ q{my @l = map {; "$_" => 1 } @x;}, 'PPI::Structure::Block' ], [ q{my $h = {};}, 'PPI::Structure::Constructor' ] ) {
+    my ( $code, $want ) = @$case;
+    my @c = bracket_classes( $code, '{' );
+    is( $c[0], $want, squash($code) . ": $want (control)" );
 }
