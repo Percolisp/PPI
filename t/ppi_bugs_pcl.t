@@ -2245,8 +2245,7 @@ for my $case ( [ 'my $r = [ { "abc", 1 } ];', 'PPI::Structure::Constructor' ], [
 # digit subtracts, a . before a digit concatenates, a % or a * is the
 # arithmetic operator:
 # `print __LINE__-1, " ", __FILE__.1, "\n";` prints `0 -e1` under -e.
-TODO: {
-    local $TODO = q{PCL §68: after __FILE__ / __LINE__ / __PACKAGE__ / __SUB__ / __CLASS__ a sign or a dot is read as part of a number};
+{
     for my $case ( [ q{print __LINE__-1;}, q{Operator=-} ], [ q{my $l = __LINE__ -1;}, q{Operator=-} ],
                    [ q{is( $@, sprintf("%d", __LINE__ -1) );}, q{Operator=-} ],
                    [ q{my $n = __PACKAGE__-1;}, q{Operator=-} ], [ q{my $n = __SUB__-1;}, q{Operator=-} ],
