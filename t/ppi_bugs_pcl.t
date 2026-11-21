@@ -2477,8 +2477,7 @@ for my $case ( [ q{print -e _ ? 1 : 0;}, q{Magic=_} ], [ q{print 1 if -e _ && 1;
 # follows -- the hash of that caret variable, %^H and %^W as $^H and $^W:
 # `no strict; %^ = (a => 1); print keys %^;` prints a, and
 # `no strict; %^W = (w => 1); print keys %^W;` prints w.
-TODO: {
-    local $TODO = q{PCL §74: %^ where a term is expected is lexed as % and ^};
+{
     for my $case ( [ q{my $n = %^ ? 1 : 0;}, q{Magic=%^} ], [ q{print %^;}, q{Magic=%^} ],
                    [ q{my @k = keys %^;}, q{Magic=%^} ], [ q{%^ = (a => 1);}, q{Magic=%^} ],
                    [ q{my $r = \%^;}, q{Magic=%^} ], [ q{my @l = (%^);}, q{Magic=%^} ],
