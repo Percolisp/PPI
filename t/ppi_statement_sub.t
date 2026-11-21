@@ -288,7 +288,8 @@ sub test_subs {
 
 SUB_NAMED_UNDERSCORE: {
 	# `_` after `sub` is the sub's name: perl -e 'sub _ { "x" } print _()'
-	# prints x.  Anywhere else a lone `_` is the stat filehandle.
+	# prints x.  As the operand of a filetest, stat or lstat a lone `_` is
+	# the stat filehandle.
 	for my $code ( 'sub _ { "x" } print 1;', 'sub _; print 1;', 'sub _ { "x" }' ) {
 		my $doc = safe_new \$code;
 		my ($sub) = $doc->schildren;
