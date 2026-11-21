@@ -13,7 +13,7 @@
 use lib 't/lib';
 use PPI::Test::pragmas;
 use utf8;
-use Test::More tests => 602 +($ENV{AUTHOR_TESTING} ? 1 : 0);
+use Test::More tests => 614 +($ENV{AUTHOR_TESTING} ? 1 : 0);
 
 use PPI ();
 
@@ -2467,6 +2467,32 @@ for my $case ( [ q{print -e _ ? 1 : 0;}, q{Magic=_} ], [ q{print 1 if -e _ && 1;
                [ q{my $n = (stat _)[7];}, q{Magic=_} ], [ q{my $n = -s _ / 2;}, q{Magic=_} ],
                [ q{print 1 if -f -w _;}, q{Magic=_} ], [ q{sub _ { 1 }}, q{Word=_} ],
                [ q{print &_();}, q{Symbol=&_} ] ) {
+    my ( $code, $want ) = @$case;
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
+}
+
+# §74 -- %^ where perl expects a term is ONE token: the punctuation hash %^
+# (the hash of $^), as %- and %+ are, or -- when a caret name's character
+# follows -- the hash of that caret variable, %^H and %^W as $^H and $^W:
+# `no strict; %^ = (a => 1); print keys %^;` prints a, and
+# `no strict; %^W = (w => 1); print keys %^W;` prints w.
+TODO: {
+    local $TODO = q{PCL §74: %^ where a term is expected is lexed as % and ^};
+    for my $case ( [ q{my $n = %^ ? 1 : 0;}, q{Magic=%^} ], [ q{print %^;}, q{Magic=%^} ],
+                   [ q{my @k = keys %^;}, q{Magic=%^} ], [ q{%^ = (a => 1);}, q{Magic=%^} ],
+                   [ q{my $r = \%^;}, q{Magic=%^} ], [ q{my @l = (%^);}, q{Magic=%^} ],
+                   [ q{print %^W;}, q{Magic=%^W} ] ) {
+        my ( $code, $want ) = @$case;
+        my @t = map { short_class($_) } toks($code);
+        ok( grep( $_ eq $want, @t ), "$code: $want" ) or diag "got: @t";
+    }
+}
+# The controls: %^H was right; $^W and $^ are scalars; after a term the %
+# is the modulus.
+for my $case ( [ q{my %x = %^H;}, q{Magic=%^H} ], [ q{%^H = ();}, q{Magic=%^H} ],
+               [ q{my $w = $^W;}, q{Magic=$^W} ], [ q{my $t = $^;}, q{Magic=$^} ],
+               [ q{my $n = $x %2;}, q{Operator=%} ] ) {
     my ( $code, $want ) = @$case;
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq $want, @t ), "$code: $want (control)" ) or diag "got: @t";
