@@ -2273,14 +2273,25 @@ for my $case ( [ q{print time-1;}, q{Operator=-} ], [ q{print __LINE__ - 1;}, q{
 # ++ or a string, <<NAME is a shift by a call of NAME:
 # `my $n = (1<<index("ab","b")); print $n;` prints 2.  (In the
 # filehandle slot of print $fh <<EOT the here-doc stays, as for perl.)
-TODO: {
-    local $TODO = q{PCL §69: << after a term is lexed as a here-doc when a word or a quote follows};
+{
     for my $code ( q{my $n = (1<<index("ab","a"));}, q{my $n = 1<<length("ab");},
                    q{my $n = $x<<f();}, q{my $n = 1 <<f();}, q{my $n = 1<<f;},
                    q{$num |= (1<<index($D_flags, $_)) for split //, $on;},
                    q{my $n = $a[0]<<f();}, q{my $n = $h{a}<<f();}, q{my $n = f()<<g();},
                    q{my $n = $i++<<f();}, q{my $n = $o->m<<f();}, q{my $n = "1"<<f();},
-                   q{my $n = time<<f();}, q{print $fh<<EOT;}, q{my $n = 1 << "EOT";} ) {
+                   q{my $n = time<<f();}, q{print $fh<<EOT;} ) {
+        my @t = map { short_class($_) } toks($code);
+        ok( !grep( /^HereDoc=/, @t ) && grep( $_ eq q{Operator=<<}, @t ), "$code: the left shift, not a here-doc" )
+            or diag "got: @t";
+    }
+}
+# A quoted terminator after a term is a shift by a string for perl; PPI
+# keeps the here-doc there (no real program writes it, and the fuzzed
+# fixtures 45 and 47 of t/data/08_regression test the here-doc scanner
+# on that shape).
+TODO: {
+    local $TODO = q{PCL §69: << and a quoted terminator after a term is lexed as a here-doc};
+    for my $code ( q{my $n = 1 << "EOT";} ) {
         my @t = map { short_class($_) } toks($code);
         ok( !grep( /^HereDoc=/, @t ) && grep( $_ eq q{Operator=<<}, @t ), "$code: the left shift, not a here-doc" )
             or diag "got: @t";
