@@ -2412,8 +2412,7 @@ for my $case ( [ q{my $t = time / 2;}, q{Operator=/} ], [ q{my $n = wantarray / 
 # takes a term too: \%12 is a reference to that hash, \*1 to the glob *1,
 # \<STDIN> to a readline's value.  The name ends at its last digit (%12x 2
 # is %12 x 2), as perl's scan_ident reads a digit run.
-TODO: {
-    local $TODO = q{PCL §72: % and a digit run where a term is expected is lexed as the modulus};
+{
     for my $case ( [ q{%12 = (a => 1);}, q{Symbol=%12} ], [ q{print keys %12;}, q{Symbol=%12} ],
                    [ q{print %12;}, q{Symbol=%12} ], [ q{my $n = %12 ? 1 : 0;}, q{Symbol=%12} ],
                    [ q{my @l = (%12);}, q{Symbol=%12} ], [ q{my $n = scalar(%12);}, q{Symbol=%12} ],
