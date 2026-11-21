@@ -2323,8 +2323,7 @@ for my $code ( qq{print <<EOT;\nx\nEOT\n}, qq{print <<"EOT";\nx\nEOT\n}, qq{prin
 # for perl itself (toke.c: a } right after the {, comments skipped, is
 # HASHBRACK; `perl -e '{} print 1'` is a syntax error), so PPI's
 # Constructor there is right (controls).
-TODO: {
-    local $TODO = q(PCL §70: a bare block opened by { ; does not end its statement);
+{
     for my $case ( [ q{{;} print 1;}, [ 'Statement::Compound: {;}', 'Statement: print 1;' ] ],
                    [ q{{ ; } print 1;}, [ 'Statement::Compound: { ; }', 'Statement: print 1;' ] ],
                    [ qq{{;\n# c\n}\nprint 1;}, [ 'Statement::Compound: {; # c }', 'Statement: print 1;' ] ],
