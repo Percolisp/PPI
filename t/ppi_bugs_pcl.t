@@ -2502,8 +2502,7 @@ for my $case ( [ q{my %x = %^H;}, q{Magic=%^H} ], [ q{%^H = ();}, q{Magic=%^H} ]
 # operator and 2 (`no strict; @1 = (5); print @1x 2;` prints 11), and
 # `@12x3` is @12 x 3 -- the array twin of §72's %12x.  PPI reads the word
 # characters after the digits into one Magic token, @1x.
-TODO: {
-    local $TODO = q{PCL §75: a digit-named array followed by word characters is lexed as one token};
+{
     for my $case ( [ q{print @1x 2;}, q{Magic=@1} ], [ q{print @12x3;}, q{Magic=@12} ],
                    [ q{my $c = @1x2;}, q{Magic=@1} ], [ q{my @l = (@0x 2);}, q{Magic=@0} ],
                    [ q{print @1x 2;}, q{Operator=x} ], [ q{print @12x3;}, q{Number=3} ] ) {
