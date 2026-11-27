@@ -2528,8 +2528,7 @@ for my $case ( [ q{print @1 x 2;}, q{Magic=@1} ], [ q{print @a1x;}, q{Symbol=@a1
 # PL_expect = XTERM), so a <...> there is a glob: `use List::Util <max
 # sum>;` imports max and sum, as qw<max sum> does.  PPI reads the < as a
 # less-than after a word it cannot know.
-TODO: {
-    local $TODO = q{PCL §76: a <...> word list after use Module is lexed as a less-than};
+{
     for my $case ( [ q{use Mod <a b>;}, q{QuoteLike::Readline=<a b>} ],
                    [ q{use Mod<a b>;}, q{QuoteLike::Readline=<a b>} ],
                    [ q{no Mod <a b>;}, q{QuoteLike::Readline=<a b>} ],
