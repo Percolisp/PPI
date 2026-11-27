@@ -2569,8 +2569,7 @@ for my $case ( [ q{use Mod; $x < $y;}, q{Operator=<} ], [ q{use 5.010; 1 < 2;}, 
 # $s.  PPI took a < with whitespace after it for a less-than everywhere
 # but after ( ; = , and while -- after [ { => return a binary operator ?
 # and after the block of map, grep or sort.
-TODO: {
-    local $TODO = q{PCL §77: a spaced <...> where a term is expected is lexed as a less-than};
+{
     for my $case ( [ q{my @r = ([< 4 5 >], [< 6 7 >]);}, q{QuoteLike::Readline=< 4 5 >} ],
                    [ q{my $h = { < a b > };}, q{QuoteLike::Readline=< a b >} ],
                    [ q{my %h = (k => < a b >);}, q{QuoteLike::Readline=< a b >} ],
