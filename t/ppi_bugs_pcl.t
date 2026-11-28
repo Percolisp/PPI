@@ -2682,10 +2682,7 @@ for my $case ( [ 'my $x = not do { 1 };', 'PPI::Structure::Block' ],
                    [ q{my @s = sort $by /(\w)(\w)/, 1;}, q{Regexp::Match=/(\w)(\w)/} ] ) {
         my ( $code, $want ) = @$case;
         my @t = map { short_class($_) } toks($code);
-        TODO: {
-            local $TODO = q{PCL §80: sort's indirect-object slot is not print's};
-            ok( grep( $_ eq $want, @t ), "$code: $want" ) or diag "got: @t";
-        }
+        ok( grep( $_ eq $want, @t ), "$code: $want" ) or diag "got: @t";
     }
 }
 # The controls: the spaced operators after the scalar, a dot before a
