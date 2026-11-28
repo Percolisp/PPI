@@ -2711,10 +2711,7 @@ for my $case ( [ q{my @s = sort $x - 1, 0;}, q{Operator=-} ],
                    [ q{printf $fh <STDIN>;}, q{QuoteLike::Readline=<STDIN>} ] ) {
         my ( $code, $want ) = @$case;
         my @t = map { short_class($_) } toks($code);
-        TODO: {
-            local $TODO = q{PCL §80: a readline after the slot's scalar is a less-than};
-            ok( grep( $_ eq $want, @t ), "$code: $want" ) or diag "got: @t";
-        }
+        ok( grep( $_ eq $want, @t ), "$code: $want" ) or diag "got: @t";
     }
 }
 # The controls: a spaced < and a < before a number or a variable stay the
