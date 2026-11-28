@@ -37,8 +37,7 @@ OPERATOR_CAST: {
 	my @hashctor1 = (
 		'{2}',
 		[
-#			'PPI::Structure::Constructor' => '{2}',
-			'PPI::Structure::Block' => '{2}',  # should be constructor
+			'PPI::Structure::Constructor' => '{2}',
 			'PPI::Token::Structure' => '{',
 #			'PPI::Statement::Expression' => '2',
 			'PPI::Statement' => '2',  # should be expression
@@ -49,11 +48,9 @@ OPERATOR_CAST: {
 	my @hashctor2 = (
 		'{x=>2}',
 		[
-#			'PPI::Structure::Constructor' => '{x=>2}',
-			'PPI::Structure::Block' => '{x=>2}',  # should be constructor
+			'PPI::Structure::Constructor' => '{x=>2}',
 			'PPI::Token::Structure' => '{',
-#			'PPI::Statement::Expression' => 'x=>2',
-			'PPI::Statement' => 'x=>2',  # should be expression
+			'PPI::Statement::Expression' => 'x=>2',
 			'PPI::Token::Word' => 'x',
 			'PPI::Token::Operator' => '=>',
 			'PPI::Token::Number' => '2',
@@ -65,6 +62,20 @@ OPERATOR_CAST: {
 		[
 #			'PPI::Structure::Constructor' => '{$args}',
 			'PPI::Structure::Block' => '{$args}',  # should be constructor
+			'PPI::Token::Structure' => '{',
+#			'PPI::Statement::Expression' => '$args',
+			'PPI::Statement' => '$args',  # should be expression
+			'PPI::Token::Symbol' => '$args',
+			'PPI::Token::Structure' => '}',
+		]
+	);
+	# The same braces where perl expects a term -- after an operator, as in
+	# 1 * {$args} -- are an anonymous hash (toke.c yyl_leftcurly: under XTERM
+	# the { is HASHBRACK); after a cast they open its dereference block, above.
+	my @hashctor3_term = (
+		'{$args}',
+		[
+			'PPI::Structure::Constructor' => '{$args}',
 			'PPI::Token::Structure' => '{',
 #			'PPI::Statement::Expression' => '$args',
 			'PPI::Statement' => '$args',  # should be expression
@@ -89,11 +100,11 @@ OPERATOR_CAST: {
 	test_varying_whitespace( @number, @asterisk_op, @hash );
 	test_varying_whitespace( @number, @asterisk_op, @hashctor1 );
 	test_varying_whitespace( @number, @asterisk_op, @hashctor2 );
-	test_varying_whitespace( @number, @asterisk_op, @hashctor3 );
+	test_varying_whitespace( @number, @asterisk_op, @hashctor3_term );
 	test_varying_whitespace( @number, @exp_op, @bareword );
-	test_varying_whitespace( @number, @exp_op, @hashctor3 );  # doesn't compile, but make sure ** is operator
+	test_varying_whitespace( @number, @exp_op, @hashctor3_term );  # doesn't compile, but make sure ** is operator
 	test_varying_whitespace( @number, @asteriskeq_op, @bareword );
-	test_varying_whitespace( @number, @asteriskeq_op, @hashctor3 );  # doesn't compile, but make sure it's an operator
+	test_varying_whitespace( @number, @asteriskeq_op, @hashctor3_term );  # doesn't compile, but make sure it's an operator
 {
 	local %known_bad_seps = map { $_ => 1 } qw( space );
 	test_varying_whitespace( @nothing, @asterisk_cast, @scalar );
@@ -105,9 +116,9 @@ OPERATOR_CAST: {
 	test_varying_whitespace( @number, @percent_op, @glob );
 	test_varying_whitespace( @number, @percent_op, @hashctor1 );
 	test_varying_whitespace( @number, @percent_op, @hashctor2 );
-	test_varying_whitespace( @number, @percent_op, @hashctor3 );
+	test_varying_whitespace( @number, @percent_op, @hashctor3_term );
 	test_varying_whitespace( @number, @percenteq_op, @bareword );
-	test_varying_whitespace( @number, @percenteq_op, @hashctor3 );  # doesn't compile, but make sure it's an operator
+	test_varying_whitespace( @number, @percenteq_op, @hashctor3_term );  # doesn't compile, but make sure it's an operator
 {
 	local %known_bad_seps = map { $_ => 1 } qw( space );
 	test_varying_whitespace( @nothing, @percent_cast, @scalar );
@@ -120,9 +131,9 @@ OPERATOR_CAST: {
 	test_varying_whitespace( @number, @ampersand_op, @glob );
 	test_varying_whitespace( @number, @ampersand_op, @hashctor1 );
 	test_varying_whitespace( @number, @ampersand_op, @hashctor2 );
-	test_varying_whitespace( @number, @ampersand_op, @hashctor3 );
+	test_varying_whitespace( @number, @ampersand_op, @hashctor3_term );
 	test_varying_whitespace( @number, @ampersandeq_op, @bareword );
-	test_varying_whitespace( @number, @ampersandeq_op, @hashctor3 );  # doesn't compile, but make sure it's an operator
+	test_varying_whitespace( @number, @ampersandeq_op, @hashctor3_term );  # doesn't compile, but make sure it's an operator
 {
 	local %known_bad_seps = map { $_ => 1 } qw( space );
 	test_varying_whitespace( @nothing, @ampersand_cast, @scalar );
@@ -148,19 +159,19 @@ OPERATOR_CAST: {
 
 	my @single = ( "'3'", [ 'PPI::Token::Quote::Single' => "'3'", ] );
 	test_varying_whitespace( @single, @asterisk_op, @scalar );
-	test_varying_whitespace( @single, @asterisk_op, @hashctor3 );
+	test_varying_whitespace( @single, @asterisk_op, @hashctor3_term );
 	test_varying_whitespace( @single, @percent_op, @scalar );
-	test_varying_whitespace( @single, @percent_op, @hashctor3 );
+	test_varying_whitespace( @single, @percent_op, @hashctor3_term );
 	test_varying_whitespace( @single, @ampersand_op, @scalar );
-	test_varying_whitespace( @single, @ampersand_op, @hashctor3 );
+	test_varying_whitespace( @single, @ampersand_op, @hashctor3_term );
 
 	my @double = ( '"3"', [ 'PPI::Token::Quote::Double' => '"3"', ] );
 	test_varying_whitespace( @double, @asterisk_op, @scalar );
-	test_varying_whitespace( @double, @asterisk_op, @hashctor3 );
+	test_varying_whitespace( @double, @asterisk_op, @hashctor3_term );
 	test_varying_whitespace( @double, @percent_op, @scalar );
-	test_varying_whitespace( @double, @percent_op, @hashctor3 );
+	test_varying_whitespace( @double, @percent_op, @hashctor3_term );
 	test_varying_whitespace( @double, @ampersand_op, @scalar );
-	test_varying_whitespace( @double, @ampersand_op, @hashctor3 );
+	test_varying_whitespace( @double, @ampersand_op, @hashctor3_term );
 
 	test_varying_whitespace( @scalar, @asterisk_op, @scalar );
 	test_varying_whitespace( @scalar, @percent_op, @scalar );
@@ -286,11 +297,11 @@ OPERATOR_CAST: {
 		]
 	);
 	test_varying_whitespace( @evalblock, @asterisk_op, @scalar );
-	test_varying_whitespace( @double, @asterisk_op, @hashctor3 );
+	test_varying_whitespace( @double, @asterisk_op, @hashctor3_term );
 	test_varying_whitespace( @evalblock, @percent_op, @scalar );
-	test_varying_whitespace( @evalblock, @percent_op, @hashctor3 );
+	test_varying_whitespace( @evalblock, @percent_op, @hashctor3_term );
 	test_varying_whitespace( @evalblock, @ampersand_op, @scalar );
-	test_varying_whitespace( @evalblock, @ampersand_op, @hashctor3 );
+	test_varying_whitespace( @evalblock, @ampersand_op, @hashctor3_term );
 
 	my @evalstring = (
 		'eval "2"',
@@ -300,11 +311,11 @@ OPERATOR_CAST: {
 		]
 	);
 	test_varying_whitespace( @evalstring, @asterisk_op, @scalar );
-	test_varying_whitespace( @evalstring, @asterisk_op, @hashctor3 );
+	test_varying_whitespace( @evalstring, @asterisk_op, @hashctor3_term );
 	test_varying_whitespace( @evalstring, @percent_op, @scalar );
-	test_varying_whitespace( @evalstring, @percent_op, @hashctor3 );
+	test_varying_whitespace( @evalstring, @percent_op, @hashctor3_term );
 	test_varying_whitespace( @evalstring, @ampersand_op, @scalar );
-	test_varying_whitespace( @evalstring, @ampersand_op, @hashctor3 );
+	test_varying_whitespace( @evalstring, @ampersand_op, @hashctor3_term );
 
 	my @curly_subscript1 = (
 		'$y->{x}',

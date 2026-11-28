@@ -2613,8 +2613,7 @@ for my $case ( [ q{my $r = [<4 5>];}, q{QuoteLike::Readline=<4 5>} ],
 # it): `my @l = (3, 4); print "no" if not { map { $_ => 1 } @l }->{5}`
 # prints no.  PPI made the { a block after every operator but the few its
 # table names (= || && // ? : , => +), and after these words.
-TODO: {
-    local $TODO = q{PCL §78: an anonymous hash after a unary operator is lexed as a block};
+{
     for my $code ( 'print 1 if not { a => 1 }->{b};', 'my $y = !{ a => 1 }->{b};',
                    'my $y = -{ a => 2 }->{a};', 'my $y = ~{ a => 2 }->{a};',
                    'my $y = \{ a => 2 };', 'my $y = defined { a => 2 }->{a};',
