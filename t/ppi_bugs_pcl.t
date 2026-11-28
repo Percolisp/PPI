@@ -2655,10 +2655,7 @@ for my $case ( [ 'my $x = not do { 1 };', 'PPI::Structure::Block' ],
     my $code = qq{use feature "class";\nclass C { method x { 1 } method y { 2 } method s { 3 } method q { 4 } }};
     my $doc = PPI::Document->new( \$code );
     my @names = map { $_->name } @{ $doc->find('PPI::Statement::Sub') || [] };
-    TODO: {
-        local $TODO = q{PCL §79: a method named like an operator or a quote-like operator is not its name};
-        is( "@names", 'x y s q', 'method x / y / s / q { ... }: four methods, by those names' );
-    }
+    is( "@names", 'x y s q', 'method x / y / s / q { ... }: four methods, by those names' );
 }
 # The controls: a method named like a plain word, and sub x / sub y outside
 # a class, were right.
