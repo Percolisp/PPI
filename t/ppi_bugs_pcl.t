@@ -2742,10 +2742,7 @@ for my $case ( [ q{my @s = sort $x < 4;}, q{Operator=<} ],
                    [ q{print $a[ /x/ ? 0 : 1 ];}, q{/x/} ] ) {
         my ( $code, $want ) = @$case;
         my @t = map { short_class($_) } toks($code);
-        TODO: {
-            local $TODO = q{PCL §81: a / after an opening [ is a division};
-            ok( grep( $_ eq "Regexp::Match=$want", @t ), "$code: the match $want" ) or diag "got: @t";
-        }
+        ok( grep( $_ eq "Regexp::Match=$want", @t ), "$code: the match $want" ) or diag "got: @t";
     }
 }
 # The controls: a / after ( { , or + was a match, and after [ when the
